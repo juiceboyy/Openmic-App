@@ -92,6 +92,54 @@ export async function toggleMailingSelection(rowIndex, isChecked) {
 }
 window.toggleMailingSelection = toggleMailingSelection;
 
+export async function toggleAllMailingSelection(isChecked) {
+    const filtered = state.currentFilteredData || [];
+    const changed = filtered.filter(a => Boolean(a.mailingSelection) !== Boolean(isChecked));
+    if (changed.length === 0) return { status: 'success', updatedCount: 0 };
+
+    const selectAllCb = document.getElementById('selectAllArtists');
+    const previousStates = changed.map(a => ({ artist: a, prev: a.mailingSelection }));
+
+    const syncCheckboxes = () => {
+        document.querySelectorAll('#artist-table-body input[data-mailing-row]').forEach(cb => {
+            const row = parseInt(cb.getAttribute('data-mailing-row'), 10);
+            const match = state.allArtists.find(a => a.rowIndex === row);
+            if (match) cb.checked = Boolean(match.mailingSelection);
+        });
+        if (selectAllCb) {
+            selectAllCb.checked = filtered.length > 0 && filtered.every(a => a.mailingSelection);
+        }
+    };
+
+    changed.forEach(a => { a.mailingSelection = Boolean(isChecked); });
+    syncCheckboxes();
+    if (selectAllCb) selectAllCb.disabled = true;
+
+    try {
+        const res = await apiRequest({
+            _action: 'batch_mailing_selection',
+            updates: changed.map(a => ({ rowIndex: a.rowIndex, selected: Boolean(isChecked) }))
+        });
+        if (res.status !== 'success') {
+            throw new Error(res.message || 'Batch opslaan mislukt');
+        }
+        showToast(
+            isChecked
+                ? `${changed.length} contact${changed.length === 1 ? '' : 'en'} geselecteerd`
+                : `${changed.length} contact${changed.length === 1 ? '' : 'en'} gedeselecteerd`,
+            'success'
+        );
+        return res;
+    } catch (e) {
+        previousStates.forEach(({ artist, prev }) => { artist.mailingSelection = prev; });
+        syncCheckboxes();
+        showToast('Kon selectie niet opslaan. Probeer het opnieuw.', 'error');
+        throw e;
+    } finally {
+        if (selectAllCb) selectAllCb.disabled = false;
+    }
+}
+
 export async function handleFieldBlur(event) {
     const el = event.target;
     const rowIndex = parseInt(el.getAttribute('data-row'));

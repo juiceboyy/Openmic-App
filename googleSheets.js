@@ -208,11 +208,56 @@ async function batchUpdateGenders(updates) {
   }
 }
 
+async function batchUpdateMailingSelection(updates) {
+  try {
+    if (!updates || updates.length === 0) {
+      return { status: 'success', updatedCount: 0 };
+    }
+
+    const headersResponse = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: 'contacts!1:1',
+    });
+    const headers = headersResponse.data.values[0];
+    const columnIndex = headers.indexOf('Mailing Selectie');
+
+    if (columnIndex === -1) {
+      throw new Error("Kolom 'Mailing Selectie' niet gevonden in Google Sheets.");
+    }
+
+    const columnLetter = indexToLetter(columnIndex);
+    const changes = updates
+      .filter(u => Number.isInteger(Number(u.rowIndex)) && Number(u.rowIndex) >= 2)
+      .map(u => ({
+        range: `contacts!${columnLetter}${Number(u.rowIndex)}`,
+        values: [[ Boolean(u.selected) ]]
+      }));
+
+    if (changes.length === 0) {
+      return { status: 'success', updatedCount: 0 };
+    }
+
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: SPREADSHEET_ID,
+      requestBody: {
+        valueInputOption: 'USER_ENTERED',
+        data: changes
+      }
+    });
+
+    return { status: 'success', updatedCount: changes.length };
+  } catch (error) {
+    console.error('Fout bij batch updaten mailing selectie in Google Sheets:', error);
+    throw error;
+  }
+}
+
 module.exports = {
   sheets,
   getSheetData,
   updateArtistData,
   batchUpdateGenders,
+  batchUpdateMailingSelection,
   addArtistData,
   deleteArtistData,
   SPREADSHEET_ID,
