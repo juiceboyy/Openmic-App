@@ -14,6 +14,9 @@ export async function apiRequest(payload) {
             url = '/api/artists/edit';
             options.headers = { 'Content-Type': 'application/json' };
             // Payload is al JSON stringified in options.body
+        } else if (payload._action === 'batch_mailing_selection') {
+            url = '/api/artists/batch-mailing-selection';
+            options.headers = { 'Content-Type': 'application/json' };
         } else if (payload._action === 'delete') {
             url = '/api/artists/delete';
             options.headers = { 'Content-Type': 'application/json' };

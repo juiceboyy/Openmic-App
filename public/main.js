@@ -48,17 +48,11 @@ const App = {
             if (el) el.addEventListener(id === 'search-input' ? 'input' : 'change', UI.applyFilters);
         });
 
-        // Select All mailing checkboxes (only visible/filtered rows)
+        // Select All mailing checkboxes (only visible/filtered rows, 1 batch API call)
         const selectAllEl = getEl('selectAllArtists');
         if (selectAllEl) {
             selectAllEl.addEventListener('change', (e) => {
-                const checked = e.target.checked;
-                document.querySelectorAll('#artist-table-body tr td:first-child input[type="checkbox"]').forEach(cb => {
-                    if (cb.checked !== checked) {
-                        cb.checked = checked;
-                        cb.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                });
+                Contact.toggleAllMailingSelection(e.target.checked).catch(() => {});
             });
         }
 
@@ -90,6 +84,8 @@ const App = {
         
         getEl('btn-mailing-test').addEventListener('click', () => Mailing.sendMailing(true));
         getEl('btn-mailing-send').addEventListener('click', () => Mailing.sendMailing(false));
+        const btnMailingSelectAll = getEl('btn-mailing-select-all');
+        if (btnMailingSelectAll) btnMailingSelectAll.addEventListener('click', Mailing.selectAllFilteredForMailing);
         getEl('btn-generate-ai-artist').addEventListener('click', () => Mailing.generateMailingWithAI('artist', 'btn-generate-ai-artist'));
         getEl('btn-generate-ai-public').addEventListener('click', () => Mailing.generateMailingWithAI('public', 'btn-generate-ai-public'));
         

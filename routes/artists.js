@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getSheetData, updateArtistData, batchUpdateGenders, addArtistData, deleteArtistData } = require('../googleSheets.js');
+const { getSheetData, updateArtistData, batchUpdateGenders, batchUpdateMailingSelection, addArtistData, deleteArtistData } = require('../googleSheets.js');
 
 // Test-route: Haal alle artiesten uit de Google Sheet
 router.get('/', async (req, res) => {
@@ -43,6 +43,22 @@ router.post('/edit', async (req, res) => {
     console.log(`Verzoek ontvangen om rij ${rowIndex} te updaten...`);
     const result = await updateArtistData(rowIndex, payload);
     
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+});
+
+// Batch-update voor Mailing Selectie (voorkomt Google Sheets 429 quota-fouten bij Alles selecteren)
+router.post('/batch-mailing-selection', async (req, res) => {
+  try {
+    const { updates } = req.body;
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return res.status(400).json({ status: 'error', message: 'Geen selectie-updates meegegeven.' });
+    }
+
+    console.log(`Batch mailing-selectie update voor ${updates.length} rijen...`);
+    const result = await batchUpdateMailingSelection(updates);
     res.json(result);
   } catch (error) {
     res.status(500).json({ status: 'error', message: error.message });

@@ -14,8 +14,20 @@ export const mailingModalTemplate = /*html*/`
                 <i data-lucide="info" class="w-5 h-5 text-apple-blue shrink-0 mt-0.5"></i>
                 <div>
                     <p class="text-sm text-gray-700 dark:text-gray-200 font-medium">Je gaat e-mailen naar je huidige gefilterde lijst.</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Geldige ontvangers: <strong id="mailing-count" class="text-apple-blue">0</strong> artiesten.<br>Mensen zonder e-mailadres, unsubscribes en blacklists worden automatisch overgeslagen door het systeem.</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Geselecteerde ontvangers: <strong id="mailing-count" class="text-apple-blue">0</strong> contacten.<br>Mensen zonder e-mailadres, unsubscribes en blacklists worden automatisch overgeslagen door het systeem.</p>
                 </div>
+            </div>
+            <div id="mailing-selection-warning" class="hidden mb-5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex gap-3">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p id="mailing-warning-title" class="text-sm text-amber-900 dark:text-amber-200 font-medium"></p>
+                        <p class="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">Alleen aangevinkte contacten ontvangen deze mailing.</p>
+                    </div>
+                </div>
+                <button id="btn-mailing-select-all" type="button" class="shrink-0 bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-lg text-xs font-medium transition-colors shadow-sm">
+                    Selecteer alle uit filter
+                </button>
             </div>
             <div class="space-y-4">
                 <div class="flex justify-end gap-2">

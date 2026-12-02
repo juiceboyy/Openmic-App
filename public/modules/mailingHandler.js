@@ -2,6 +2,7 @@ import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { getEl, toggleButtonLoading } from './utils.js';
 import { showToast, showConfirm } from './notifications.js';
+import { toggleAllMailingSelection } from './contactsHandler.js';
 
 function getSecondTuesdayOfMonth(year, month) {
     const firstDay = new Date(year, month, 1);
@@ -62,21 +63,78 @@ export async function generateMailingWithAI(type = 'artist', btnId = 'btn-genera
     }
 }
 
-export function openMailingModal() {
-    state.mailingRecipients = state.currentFilteredData
-        .filter(a => a.email && a.email !== '-' && !a.unsubscribed && !a.blacklist && a.mailingSelection)
-        .map(a => ({ email: a.email, name: a.artistName !== '-' ? a.artistName : a.firstName, isInternational: !!a.regionInt }));
-    
-    getEl('mailing-count').innerText = state.mailingRecipients.length;
-    const hasRecipients = state.mailingRecipients.length > 0;
-    
+function dedupeMailingRecipients(rows) {
+    const seen = new Set();
+    const recipients = [];
+    for (const a of rows) {
+        if (!a.email || a.email === '-' || a.unsubscribed || a.blacklist) continue;
+        const emailTrimmed = a.email.trim();
+        const emailLower = emailTrimmed.toLowerCase();
+        if (!emailLower || seen.has(emailLower)) continue;
+        seen.add(emailLower);
+        recipients.push({
+            email: emailTrimmed,
+            name: a.artistName !== '-' ? a.artistName : a.firstName,
+            isInternational: !!a.regionInt
+        });
+    }
+    return recipients;
+}
+
+export function refreshMailingRecipients() {
+    const filtered = state.currentFilteredData || [];
+    const eligibleRecipients = dedupeMailingRecipients(filtered);
+    const selectedRecipients = dedupeMailingRecipients(filtered.filter(a => a.mailingSelection));
+    const selectedEmails = new Set(selectedRecipients.map(r => r.email.toLowerCase()));
+    const missingCount = eligibleRecipients.filter(r => !selectedEmails.has(r.email.toLowerCase())).length;
+
+    state.mailingRecipients = selectedRecipients;
+    getEl('mailing-count').innerText = selectedRecipients.length;
+    const hasRecipients = selectedRecipients.length > 0;
+
     const btnTest = getEl('btn-mailing-test');
     const btnSend = getEl('btn-mailing-send');
-    
     btnTest.disabled = false; // Altijd beschikbaar voor test e-mails
     btnSend.disabled = !hasRecipients;
-    btnSend.classList.toggle('opacity-50', !hasRecipients); btnSend.classList.toggle('cursor-not-allowed', !hasRecipients);
-    getEl('mailing-subject').value = ''; getEl('mailing-body').value = ''; getEl('mailing-modal').classList.remove('hidden'); lucide.createIcons();
+    btnSend.classList.toggle('opacity-50', !hasRecipients);
+    btnSend.classList.toggle('cursor-not-allowed', !hasRecipients);
+
+    const warningEl = getEl('mailing-selection-warning');
+    const warningTitle = getEl('mailing-warning-title');
+    const selectAllBtn = getEl('btn-mailing-select-all');
+    if (warningEl && warningTitle && selectAllBtn) {
+        if (missingCount > 0) {
+            warningTitle.textContent = selectedRecipients.length === 0
+                ? `Geen enkel contact uit je huidige filter is aangevinkt (${eligibleRecipients.length} verzendbaar).`
+                : `${missingCount} van de ${eligibleRecipients.length} verzendbare contacten in je huidige filter zijn niet geselecteerd.`;
+            selectAllBtn.textContent = `Selecteer alle ${eligibleRecipients.length} uit filter`;
+            warningEl.classList.remove('hidden');
+        } else {
+            warningEl.classList.add('hidden');
+        }
+    }
+}
+
+export function openMailingModal() {
+    refreshMailingRecipients();
+    getEl('mailing-subject').value = '';
+    getEl('mailing-body').value = '';
+    getEl('mailing-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+}
+
+export async function selectAllFilteredForMailing() {
+    const btn = getEl('btn-mailing-select-all');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) toggleButtonLoading(btn, true);
+    try {
+        await toggleAllMailingSelection(true);
+    } catch (e) {
+        // Error toast wordt al getoond in toggleAllMailingSelection
+    } finally {
+        if (btn) toggleButtonLoading(btn, false, orig);
+        refreshMailingRecipients();
+    }
 }
 
 export function closeMailingModal(modalId) {
