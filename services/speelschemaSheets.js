@@ -5,6 +5,25 @@ const SPEELSCHEMA_ID = process.env.SPEELSCHEMA_SPREADSHEET_ID;
 let pastPerformersCache = null;
 let pastPerformersCacheTime = 0;
 
+function stripNoPhotoFilmNote(notes) {
+  if (!notes || notes === '-') return '';
+  return String(notes)
+    .replace(/(?:^|\|\s*)\bgeen\s*foto\/?film\b\s*(?:\||-|:)?\s*/gi, ' ')
+    .replace(/\s*\|\s*$/g, '')
+    .replace(/^\s*\|\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function formatBijzonderheden(artist) {
+  if (!artist) return '';
+  const cleaned = stripNoPhotoFilmNote(artist.notes);
+  if (artist.noPhotoFilm) {
+    return cleaned ? `GEEN FOTO/FILM | ${cleaned}` : 'GEEN FOTO/FILM';
+  }
+  return cleaned;
+}
+
 function createSpeelschemaService(sheets) {
   async function getSheetNames() {
     try {
@@ -111,7 +130,7 @@ function createSpeelschemaService(sheets) {
           displayName = (artist.artistName && artist.artistName !== '-')
             ? artist.artistName
             : `${artist.firstName || ''} ${artist.lastName || ''}`.trim();
-          notes = (artist.notes && artist.notes !== '-') ? artist.notes : '';
+          notes = formatBijzonderheden(artist);
         }
 
         rowsToInsert.push([volgnummer, displayName, "", "", "", notes]);
@@ -129,13 +148,15 @@ function createSpeelschemaService(sheets) {
       if (reserves && reserves.length > 0) {
         reserves.forEach((artist, index) => {
           let displayName = "";
+          let notes = "";
           if (artist) {
             displayName = (artist.artistName && artist.artistName !== '-')
               ? artist.artistName
               : `${artist.firstName || ''} ${artist.lastName || ''}`.trim();
+            notes = formatBijzonderheden(artist);
           }
           const label = index === 0 ? "Reserve" : "";
-          rowsToInsert.push([label, displayName, "", "", "", ""]);
+          rowsToInsert.push([label, displayName, "", "", "", notes]);
         });
       } else {
         rowsToInsert.push(["Reserve", "", "", "", "", ""]);
@@ -222,4 +243,4 @@ function createSpeelschemaService(sheets) {
   };
 }
 
-module.exports = { createSpeelschemaService };
+module.exports = { createSpeelschemaService, stripNoPhotoFilmNote, formatBijzonderheden };

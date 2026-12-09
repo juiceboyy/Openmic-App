@@ -97,6 +97,9 @@ export const contactModalTemplate = /*html*/`
                         <label class="flex items-center space-x-2 text-sm cursor-pointer dark:text-gray-300">
                             <input type="checkbox" name="Writing Camp (Ja/Nee)" class="rounded text-indigo-500 focus:ring-indigo-500"><span class="text-indigo-700 dark:text-indigo-400 font-medium">Interesse Writing Camp</span>
                         </label>
+                        <label class="flex items-center space-x-2 text-sm cursor-pointer dark:text-gray-300">
+                            <input type="checkbox" name="Geen foto/film (Ja/Nee)" class="rounded text-rose-500 focus:ring-rose-500"><span class="text-rose-700 dark:text-rose-400 font-medium">Geen foto/film</span>
+                        </label>
                     </div>
                 </div>
                 <div>

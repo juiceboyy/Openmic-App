@@ -118,6 +118,10 @@ export const lineupSearchModalTemplate = /*html*/`
                         <i data-lucide="plus" class="w-4 h-4"></i> Toevoegen
                     </button>
                 </div>
+                <label class="mt-2.5 inline-flex items-center gap-2 text-xs font-medium text-rose-700 dark:text-rose-400 cursor-pointer select-none">
+                    <input type="checkbox" id="new-artist-no-photo-film" class="rounded text-rose-500 focus:ring-rose-500 border-gray-300 dark:border-gray-600">
+                    <span>Geen foto/film</span>
+                </label>
             </div>
         </div>
     </div>

@@ -34,6 +34,7 @@ export function renderBadges(artist) {
     html += makeCb('Favoriet Ro (Ja/Nee)', '<i data-lucide="star" class="w-3 h-3 mr-1"></i> Ro', artist.favRo, 'text-orange-700 border-orange-200 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/30 dark:border-orange-800 dark:text-orange-300');
     html += makeCb('Blacklist (Ja/Nee)', 'Blacklist', artist.blacklist, 'text-red-800 border-red-200 bg-red-50 hover:bg-red-100 dark:bg-red-900/30 dark:border-red-800 dark:text-red-300');
     html += makeCb('Vrijwilliger', 'Vrijwilliger', artist.vrijwilliger, 'text-yellow-700 border-yellow-200 bg-yellow-50 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:border-yellow-800 dark:text-yellow-300');
+    html += makeCb('Geen foto/film (Ja/Nee)', 'Geen foto/film', artist.noPhotoFilm, 'text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:border-rose-800 dark:text-rose-300');
     return html;
 }
 
@@ -207,6 +208,7 @@ export async function loadArtists() {
             omschrijving: String(row['Omschrijving'] || '-'), liveLink: String(row['Live Link'] || '-'),
             vrijwilliger: isTrue(row['Vrijwilliger']),
             writingCamp: isTrue(row['Writing Camp (Ja/Nee)']),
+            noPhotoFilm: isTrue(row['Geen foto/film (Ja/Nee)']),
             foodAllergies: String(row['Voedselallergieën'] || '').trim()
         }));
         toggleGlobalLoading(loadingState, false);
