@@ -2,7 +2,7 @@ import { state } from './state.js';
 import { apiRequest } from './api.js';
 import { showToast, showLineupConflictDialog, showConfirm } from './notifications.js';
 import { getEl, toggleButtonLoading, checkSimilarity } from './utils.js';
-import { isFuzzyMatch, saveToLocalStorage, loadFromLocalStorage, clearLocalStorage, copyLineupToClipboard, getDisplayName, createLineupItemHTML, createEmptySlotHTML, createReserveItemHTML, createCandidateItemHTML, getArtistId } from './lineupHelpers.js';
+import { isFuzzyMatch, saveToLocalStorage, loadFromLocalStorage, clearLocalStorage, copyLineupToClipboard, getDisplayName, createLineupItemHTML, createEmptySlotHTML, createReserveItemHTML, createCandidateItemHTML, evaluateArtistRules, findArtistPlacement, relinkSavedArtist } from './lineupHelpers.js';
 import * as DD from './lineupDragDrop.js';
 import { LINEUP_CONFIG } from './config.js';
 
@@ -76,6 +76,7 @@ export async function loadCurrentSession(event) {
         currentLineup = new Array(LINEUP_CONFIG.MAX_SLOTS).fill(null);
         reserveLineup = [];
         candidateLineup = [];
+        maidenOverrides = [];
         if (!res.isNew && Array.isArray(res.data)) {
             res.data.forEach((item, i) => {
                 if (i >= LINEUP_CONFIG.MAX_SLOTS || !item?.name || item.name.toLowerCase().includes('pauze') || item.name.includes('☕')) return;
@@ -187,16 +188,29 @@ export function handleLineupSearch(event) {
         checkSimilarity(q, a.firstName + ' ' + a.lastName) ||
         (a.notes || '').toLowerCase().includes(q)
     );
+    const placementLabels = {
+        main: 'Al in speelschema',
+        reserve: 'Al in reservelijst',
+        candidates: 'Al in aanmeldingslijst'
+    };
+
     if (matches.length === 0) {
         getEl('slot-search-results').innerHTML = '<div class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">Geen artiesten gevonden...</div>';
     } else {
         getEl('slot-search-results').innerHTML = matches.map(a => {
             const dn = getDisplayName(a);
-            return currentLineup.some(s => s?.rowIndex === a.rowIndex)
-                ? `<div class="px-4 py-3 bg-gray-50 dark:bg-gray-700/50 opacity-60 cursor-not-allowed flex justify-between items-center"><div><div class="font-medium text-gray-500 dark:text-gray-400">${dn}</div><div class="text-xs text-gray-400 dark:text-gray-500">${a.firstName} ${a.lastName}</div></div><span class="text-xs font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Al in lijst</span></div>`
+            const placement = findArtistPlacement(a, currentLineup, reserveLineup, candidateLineup);
+            return placement
+                ? `<div class="px-4 py-3 bg-gray-50 dark:bg-gray-700/50 opacity-60 cursor-not-allowed flex justify-between items-center"><div><div class="font-medium text-gray-500 dark:text-gray-400">${dn}</div><div class="text-xs text-gray-400 dark:text-gray-500">${a.firstName} ${a.lastName}</div></div><span class="text-xs font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">${placementLabels[placement]}</span></div>`
                 : `<div onclick="selectLineupArtist(${a.rowIndex})" class="px-4 py-3 hover:bg-blue-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"><div class="font-medium text-gray-900 dark:text-gray-100">${dn}</div><div class="text-xs text-gray-500 dark:text-gray-400">${a.firstName} ${a.lastName}</div></div>`;
         }).join('');
     }
+}
+
+function getPlacementToastMessage(placement) {
+    if (placement === 'main') return 'Artiest staat al in het speelschema.';
+    if (placement === 'reserve') return 'Artiest staat al in de reservelijst.';
+    return 'Artiest staat al in de aanmeldingslijst.';
 }
 
 export function addNewArtistFromSearch() {
@@ -214,6 +228,10 @@ export function addNewArtistFromSearch() {
         notes: 'NIEUW',
         isNew: true,
     };
+    const existingPlacement = findArtistPlacement(newArtist, currentLineup, reserveLineup, candidateLineup);
+    if (existingPlacement) {
+        return showToast(getPlacementToastMessage(existingPlacement), 'error');
+    }
     if (addingToReserve) {
         reserveLineup.push(newArtist);
         showToast(`${rawName} toegevoegd aan reservelijst als nieuwe artiest.`, 'success');
@@ -231,24 +249,22 @@ export async function selectLineupArtist(rowIndex) {
     const artist = state.allArtists.find(a => a.rowIndex === rowIndex);
     if (!artist) return;
 
+    const existingPlacement = findArtistPlacement(artist, currentLineup, reserveLineup, candidateLineup);
+    if (existingPlacement) {
+        showToast(getPlacementToastMessage(existingPlacement), 'error');
+        return;
+    }
+
     if (addingToReserve) {
-        if (!reserveLineup.some(a => a.rowIndex === artist.rowIndex)) {
-            reserveLineup.push(artist);
-            showToast(`${getDisplayName(artist)} toegevoegd aan reservelijst.`, 'success');
-        } else {
-            showToast('Artiest staat al in de reservelijst.', 'error');
-        }
+        reserveLineup.push(artist);
+        showToast(`${getDisplayName(artist)} toegevoegd aan reservelijst.`, 'success');
         save(); closeSlotSearch(); renderLineupUI();
         return;
     }
 
     if (addingToCandidates) {
-        if (!candidateLineup.some(a => a.rowIndex === artist.rowIndex)) {
-            candidateLineup.push(artist);
-            showToast(`${getDisplayName(artist)} toegevoegd aan aanmeldingslijst.`, 'success');
-        } else {
-            showToast('Artiest staat al in de aanmeldingslijst.', 'error');
-        }
+        candidateLineup.push(artist);
+        showToast(`${getDisplayName(artist)} toegevoegd aan aanmeldingslijst.`, 'success');
         save(); closeSlotSearch(); renderLineupUI();
         return;
     }
@@ -276,7 +292,8 @@ export function addArtistToLineup(rowIndexInput) {
     if (!artist) return;
     const emptyIndex = currentLineup.findIndex(slot => slot === null);
     if (emptyIndex === -1) return showToast(`Het speelschema is vol (max ${LINEUP_CONFIG.MAX_SLOTS}).`, "error");
-    if (currentLineup.some(a => a?.rowIndex === artist.rowIndex)) return showToast("Deze artiest staat al in de lijst.", "error");
+    const existingPlacement = findArtistPlacement(artist, currentLineup, reserveLineup, candidateLineup);
+    if (existingPlacement) return showToast(getPlacementToastMessage(existingPlacement), "error");
     currentLineup[emptyIndex] = artist; save(); renderLineupUI();
 }
 
@@ -410,10 +427,15 @@ export async function saveLineupToDatabase() {
     if (!activeSessionName) return showToast('Laad eerst een sessie voordat je opslaat.', 'error');
     const btn = getEl('btn-save-lineup'); const orig = btn.innerHTML; toggleButtonLoading(btn, true);
     try {
-        const newArtists = [...currentLineup.filter(a => a?.isNew), ...reserveLineup.filter(a => a?.isNew)];
+        const newArtists = [
+            ...currentLineup.filter(a => a?.isNew),
+            ...reserveLineup.filter(a => a?.isNew),
+            ...candidateLineup.filter(a => a?.isNew)
+        ];
         const today = new Date().toLocaleDateString('nl-NL');
+        let savedNewCount = 0;
         for (const artist of newArtists) {
-            await apiRequest({
+            const addRes = await apiRequest({
                 _action: 'add',
                 'Voornaam': artist.firstName || '',
                 'Achternaam': artist.lastName || '',
@@ -425,68 +447,61 @@ export async function saveLineupToDatabase() {
                 'Soort contact': 'Artiest',
                 'Datum toegevoegd': today,
             });
+            if (addRes?.status !== 'success') {
+                throw new Error(addRes?.message || 'Kon nieuwe artiest niet toevoegen aan contacten.');
+            }
             // Markeer de artiest als niet meer nieuw na succesvol toevoegen
             artist.isNew = false;
+            savedNewCount++;
         }
         const res = await apiRequest({ _action: 'save_lineup', sheetName: activeSessionName, lineup: currentLineup, reserve: reserveLineup });
         if (res.status === "success") {
-            const msg = newArtists.length > 0
-                ? `Lineup opgeslagen! ${newArtists.length} nieuwe artiest(en) ook toegevoegd aan contacten.`
+            // Ververs de lokale database in de frontend en koppel opgeslagen artiesten aan hun echte rowIndex
+            if (savedNewCount > 0 && typeof window.loadArtists === 'function') {
+                await window.loadArtists();
+                currentLineup = currentLineup.map(a => a ? relinkSavedArtist(a, state.allArtists, maidenOverrides) : null);
+                reserveLineup = reserveLineup.map(a => relinkSavedArtist(a, state.allArtists, maidenOverrides));
+                candidateLineup = candidateLineup.map(a => relinkSavedArtist(a, state.allArtists, maidenOverrides));
+            }
+            if (candidateLineup.length > 0 || maidenOverrides.length > 0) {
+                save();
+            } else {
+                clearLocalStorage();
+            }
+            const msg = savedNewCount > 0
+                ? `Lineup opgeslagen! ${savedNewCount} nieuwe artiest(en) ook toegevoegd aan contacten.`
                 : "Lineup succesvol opgeslagen!";
             showToast(msg, "success");
-            clearLocalStorage();
-            
-            // Ververs de lokale database in de frontend
-            if (newArtists.length > 0 && typeof window.loadArtists === 'function') {
-                await window.loadArtists();
-            }
             renderLineupUI();
         } else showToast("Fout: " + res.message, "error");
-    } catch (e) { showToast("Opslaan mislukt.", "error"); } finally { toggleButtonLoading(btn, false, orig); }
+    } catch (e) { showToast(e?.message || "Opslaan mislukt.", "error"); } finally { toggleButtonLoading(btn, false, orig); }
 }
 
 export function renderLineupUI() {
+    const ruleContext = {
+        previousReserveList: state.previousReserveList,
+        allPastPerformers,
+        playedLastMonth,
+        maidenOverrides
+    };
     const container = getEl('lineup-list-container');
     let html = '';
     for (let i = 0; i < LINEUP_CONFIG.MAX_SLOTS; i++) {
         if (i === LINEUP_CONFIG.PAUSE_INDEX) html += `<div class="pauze-divider flex items-center justify-center py-3 my-2 border-y border-dashed border-gray-300 dark:border-gray-600 bg-gray-50/50 dark:bg-gray-700/30 rounded-lg"><span class="text-gray-500 dark:text-gray-400 font-medium text-sm">☕ Pauze</span></div>`;
         const artist = currentLineup[i];
-        const starred = artist ? state.previousReserveList.some(name => isFuzzyMatch(artist, name)) : false;
-        
-        // Regels check
-        let isFirstTimer = false;
-        let playedLast = false;
-        let isOverridden = false;
-        let matchedPastNames = [];
-
         if (artist) {
-            const artistId = getArtistId(artist);
-            isOverridden = maidenOverrides.includes(String(artistId));
-            matchedPastNames = allPastPerformers.filter(name => isFuzzyMatch(artist, name));
-            isFirstTimer = matchedPastNames.length === 0 || isOverridden;
-            playedLast = !isOverridden && playedLastMonth.some(name => isFuzzyMatch(artist, name));
+            const { starred, isFirstTimer, playedLast, isOverridden, matchedPastNames } = evaluateArtistRules(artist, ruleContext);
+            html += createLineupItemHTML(i, artist, i + 1, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
+        } else {
+            html += createEmptySlotHTML(i, i + 1);
         }
-
-        html += artist ? createLineupItemHTML(i, artist, i + 1, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames) : createEmptySlotHTML(i, i + 1);
     }
     container.innerHTML = html;
 
     getEl('reserve-list-content').innerHTML = reserveLineup.length === 0
         ? '<div class="text-sm text-orange-800/50 dark:text-orange-400/50 italic text-center py-2">Sleep artiesten hierheen voor de reservelijst</div>'
         : reserveLineup.map((artist, i) => {
-            const starred = state.previousReserveList.some(name => isFuzzyMatch(artist, name));
-            let isFirstTimer = false;
-            let playedLast = false;
-            let isOverridden = false;
-            let matchedPastNames = [];
-
-            if (artist) {
-                const artistId = getArtistId(artist);
-                isOverridden = maidenOverrides.includes(String(artistId));
-                matchedPastNames = allPastPerformers.filter(name => isFuzzyMatch(artist, name));
-                isFirstTimer = matchedPastNames.length === 0 || isOverridden;
-                playedLast = !isOverridden && playedLastMonth.some(name => isFuzzyMatch(artist, name));
-            }
+            const { starred, isFirstTimer, playedLast, isOverridden, matchedPastNames } = evaluateArtistRules(artist, ruleContext);
             return createReserveItemHTML(i, artist, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
           }).join('');
 
@@ -495,20 +510,7 @@ export function renderLineupUI() {
         candidateListContent.innerHTML = candidateLineup.length === 0
             ? '<div class="text-sm text-blue-800/50 dark:text-blue-400/50 italic text-center py-2">Noteer hier eerst alle aanmeldingen</div>'
             : candidateLineup.map((artist, i) => {
-                let starred = false;
-                let isFirstTimer = false;
-                let playedLast = false;
-                let isOverridden = false;
-                let matchedPastNames = [];
-
-                if (artist) {
-                    starred = state.previousReserveList.some(name => isFuzzyMatch(artist, name));
-                    const artistId = getArtistId(artist);
-                    isOverridden = maidenOverrides.includes(String(artistId));
-                    matchedPastNames = allPastPerformers.filter(name => isFuzzyMatch(artist, name));
-                    isFirstTimer = matchedPastNames.length === 0 || isOverridden;
-                    playedLast = !isOverridden && playedLastMonth.some(name => isFuzzyMatch(artist, name));
-                }
+                const { starred, isFirstTimer, playedLast, isOverridden, matchedPastNames } = evaluateArtistRules(artist, ruleContext);
                 return createCandidateItemHTML(i, artist, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
               }).join('');
     }
