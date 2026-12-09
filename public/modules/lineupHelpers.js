@@ -5,7 +5,8 @@ export {
     createLineupItemHTML,
     createEmptySlotHTML,
     createReserveItemHTML,
-    createCandidateItemHTML
+    createCandidateItemHTML,
+    createCandidateCutoffDividerHTML
 } from './lineupCards.js';
 
 function isHistoricalNameMatch(candidateName, historicalName) {
@@ -194,6 +195,43 @@ export function relinkSavedArtist(artist, allArtists, maidenOverrides = []) {
     }
 
     return { ...matched, isNew: false };
+}
+
+export function calculateSignupQuota(currentLineup, candidateLineup, signupLimit = LINEUP_CONFIG.SIGNUP_LIMIT) {
+    const safeMain = Array.isArray(currentLineup) ? currentLineup : [];
+    const safeCandidates = Array.isArray(candidateLineup) ? candidateLineup : [];
+
+    const placedSignups = safeMain.filter(a => a && !isOrganizer(a)).length;
+    const emptyMainSlots = safeMain.filter(a => a === null).length;
+    const candidateCount = safeCandidates.length;
+    const remainingSpots = Math.min(Math.max(0, signupLimit - placedSignups), emptyMainSlots);
+    const totalSignups = placedSignups + candidateCount;
+    const overflowCount = Math.max(0, candidateCount - remainingSpots);
+
+    return {
+        signupLimit,
+        placedSignups,
+        candidateCount,
+        totalSignups,
+        remainingSpots,
+        overflowCount
+    };
+}
+
+export function getCandidateQuotaSummary(quota) {
+    const isExact = quota.totalSignups === quota.signupLimit && quota.signupLimit > 0;
+    const text = quota.overflowCount > 0
+        ? `${quota.totalSignups}/${quota.signupLimit} (${quota.overflowCount} naar reserve)`
+        : `${quota.totalSignups}/${quota.signupLimit}`;
+    const className = quota.overflowCount > 0
+        ? 'text-xs font-semibold text-orange-700 dark:text-orange-400'
+        : isExact
+            ? 'text-xs font-semibold text-emerald-700 dark:text-emerald-400'
+            : 'text-xs font-semibold text-blue-700/80 dark:text-blue-300/80';
+    const title = quota.placedSignups > 0
+        ? `${quota.placedSignups} in speelschema, ${quota.candidateCount} in aanmeldingslijst`
+        : '';
+    return { text, className, title };
 }
 
 export const isOrganizer = (artist) => {

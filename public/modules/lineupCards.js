@@ -94,7 +94,21 @@ export const createReserveItemHTML = (i, artist, starred = false, isFirstTimer =
     return `<div data-index="${i}" data-list="reserve" ondragstart="handleDragStart(event, ${i}, 'reserve')" ondragend="handleDragEnd(event); this.removeAttribute('draggable')" class="draggable-item flex items-center gap-3 p-3 ${cardTone} rounded-lg border shadow-sm hover:border-orange-300 transition-colors"><div class="drag-handle flex items-center justify-center p-2 -ml-2 cursor-grab" onmousedown="this.closest('.draggable-item').setAttribute('draggable', 'true')" ontouchstart="this.closest('.draggable-item').setAttribute('draggable', 'true')" onmouseup="this.closest('.draggable-item').removeAttribute('draggable')" ontouchend="this.closest('.draggable-item').removeAttribute('draggable')" onmouseleave="this.closest('.draggable-item').removeAttribute('draggable')"><i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i></div><div class="flex-1 font-medium text-gray-900 dark:text-gray-100 flex items-center flex-wrap gap-1">${finalStarred ? '⭐ ' : ''}${getDisplayName(artist)}${badges}</div><div class="flex items-center gap-1">${toggleBtn}<button onclick="removeArtistFromReserve(${i})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>`;
 };
 
-export const createCandidateItemHTML = (i, artist, starred = false, isFirstTimer = false, playedLast = false, isOverridden = false, matchedPastNames = []) => {
+export function createCandidateCutoffDividerHTML(quota) {
+    const cutoffLabel = quota.remainingSpots === 0
+        ? `Alle ${quota.signupLimit} plekken bezet`
+        : quota.placedSignups > 0
+            ? `Grens ${quota.signupLimit} (${quota.placedSignups} in schema, ${quota.remainingSpots} in pool)`
+            : `Grens ${quota.signupLimit} aanmeldingen`;
+
+    return `
+    <div class="candidate-cutoff-divider flex items-center justify-between gap-2 px-3 py-2 my-2 border-y border-dashed border-orange-300 dark:border-orange-700 bg-orange-50/70 dark:bg-orange-900/20 rounded-lg text-xs font-medium text-orange-800 dark:text-orange-300">
+        <span>${cutoffLabel}</span>
+        <span class="font-semibold shrink-0">${quota.overflowCount} naar reservelijst</span>
+    </div>`;
+}
+
+export const createCandidateItemHTML = (i, artist, num, isOverflow = false, starred = false, isFirstTimer = false, playedLast = false, isOverridden = false, matchedPastNames = []) => {
     const isOrg = isOrganizer(artist);
     const finalStarred = starred && !isOrg;
     const finalFirstTimer = isFirstTimer && !isOrg;
@@ -109,6 +123,10 @@ export const createCandidateItemHTML = (i, artist, starred = false, isFirstTimer
             : finalStarred
                 ? 'bg-blue-50/60 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800'
                 : 'bg-white dark:bg-gray-800 border-blue-100 dark:border-blue-900/30';
+    const overflowAccent = isOverflow ? 'border-l-4 border-l-orange-400 dark:border-l-orange-500' : '';
+    const numTone = isOverflow
+        ? 'bg-orange-100 dark:bg-orange-900/50 border-orange-300 dark:border-orange-700 text-orange-700 dark:text-orange-300'
+        : 'bg-blue-50 dark:bg-blue-900/40 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300';
 
-    return `<div data-index="${i}" data-list="candidates" ondragstart="handleDragStart(event, ${i}, 'candidates')" ondragend="handleDragEnd(event); this.removeAttribute('draggable')" class="draggable-item flex items-center gap-3 p-3 ${cardTone} rounded-lg border shadow-sm hover:border-blue-300 transition-colors"><div class="drag-handle flex items-center justify-center p-2 -ml-2 cursor-grab" onmousedown="this.closest('.draggable-item').setAttribute('draggable', 'true')" ontouchstart="this.closest('.draggable-item').setAttribute('draggable', 'true')" onmouseup="this.closest('.draggable-item').removeAttribute('draggable')" ontouchend="this.closest('.draggable-item').removeAttribute('draggable')" onmouseleave="this.closest('.draggable-item').removeAttribute('draggable')"><i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i></div><div class="flex-1 font-medium text-gray-900 dark:text-gray-100 flex items-center flex-wrap gap-1">${finalStarred ? '⭐ ' : ''}${getDisplayName(artist)}${badges}</div><div class="flex items-center gap-1">${toggleBtn}<button onclick="removeArtistFromCandidates(${i})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>`;
+    return `<div data-index="${i}" data-list="candidates" ondragstart="handleDragStart(event, ${i}, 'candidates')" ondragend="handleDragEnd(event); this.removeAttribute('draggable')" class="draggable-item flex items-center gap-3 p-3 ${cardTone} ${overflowAccent} rounded-lg border shadow-sm hover:border-blue-300 transition-colors"><div class="drag-handle flex items-center justify-center p-2 -ml-2 cursor-grab" onmousedown="this.closest('.draggable-item').setAttribute('draggable', 'true')" ontouchstart="this.closest('.draggable-item').setAttribute('draggable', 'true')" onmouseup="this.closest('.draggable-item').removeAttribute('draggable')" ontouchend="this.closest('.draggable-item').removeAttribute('draggable')" onmouseleave="this.closest('.draggable-item').removeAttribute('draggable')"><i data-lucide="grip-vertical" class="w-4 h-4 text-gray-400"></i></div><div class="w-7 h-7 flex items-center justify-center rounded-full border font-semibold text-xs shrink-0 ${numTone}">${num}</div><div class="flex-1 font-medium text-gray-900 dark:text-gray-100 flex items-center flex-wrap gap-1">${finalStarred ? '⭐ ' : ''}${getDisplayName(artist)}${badges}</div><div class="flex items-center gap-1">${toggleBtn}<button onclick="removeArtistFromCandidates(${i})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>`;
 };

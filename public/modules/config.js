@@ -15,4 +15,5 @@ const getSettings = () => { try { return JSON.parse(localStorage.getItem(STORAGE
 export const LINEUP_CONFIG = {
     get MAX_SLOTS() { return parseInt(getSettings().maxSlots) || 12; },
     get PAUSE_INDEX() { const s = getSettings(); return s.pauseIndex !== undefined ? parseInt(s.pauseIndex) : 6; },
+    get SIGNUP_LIMIT() { return Math.max(0, this.MAX_SLOTS - 2); },
 };
