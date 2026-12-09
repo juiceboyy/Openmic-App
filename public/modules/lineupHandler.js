@@ -10,6 +10,9 @@ import {
     createEmptySlotHTML,
     createReserveItemHTML,
     createCandidateItemHTML,
+    createCandidateCutoffDividerHTML,
+    calculateSignupQuota,
+    getCandidateQuotaSummary,
     evaluateArtistRules,
     findArtistPlacement,
     syncArtistWithDatabase
@@ -264,13 +267,27 @@ export function renderLineupUI() {
             return createReserveItemHTML(i, artist, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
         }).join('');
 
+    const reserveCountEl = getEl('reserve-count');
+    if (reserveCountEl) reserveCountEl.textContent = lineupState.reserveLineup.length > 0 ? `(${lineupState.reserveLineup.length})` : '';
+
+    const quota = calculateSignupQuota(lineupState.currentLineup, lineupState.candidateLineup);
+    const quotaSummaryEl = getEl('candidate-quota-summary');
+    if (quotaSummaryEl) {
+        const { text, className, title } = getCandidateQuotaSummary(quota);
+        quotaSummaryEl.textContent = text;
+        quotaSummaryEl.className = className;
+        if (title) quotaSummaryEl.title = title;
+        else quotaSummaryEl.removeAttribute('title');
+    }
+
     const candidateListContent = getEl('candidate-list-content');
     if (candidateListContent) {
         candidateListContent.innerHTML = lineupState.candidateLineup.length === 0
             ? '<div class="text-sm text-blue-800/50 dark:text-blue-400/50 italic text-center py-2">Noteer hier eerst alle aanmeldingen</div>'
             : lineupState.candidateLineup.map((artist, i) => {
                 const { starred, isFirstTimer, playedLast, isOverridden, matchedPastNames } = evaluateArtistRules(artist, ruleContext);
-                return createCandidateItemHTML(i, artist, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
+                const divider = quota.overflowCount > 0 && i === quota.remainingSpots ? createCandidateCutoffDividerHTML(quota) : '';
+                return divider + createCandidateItemHTML(i, artist, i + 1, i >= quota.remainingSpots, starred, isFirstTimer, playedLast, isOverridden, matchedPastNames);
             }).join('');
     }
     lucide.createIcons();

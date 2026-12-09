@@ -47,7 +47,7 @@ export const lineupModalTemplate = /*html*/`
                         <!-- Reservelijst -->
                         <div id="reserve-list-container" class="p-4 border-2 border-dashed border-orange-200 bg-orange-50/30 rounded-xl dark:border-orange-900/50 dark:bg-orange-900/10 min-h-[100px] transition-colors">
                             <h3 class="font-bold text-orange-800 dark:text-orange-400 mb-3 flex items-center justify-between">
-                                <span class="flex items-center"><i data-lucide="clipboard-list" class="w-4 h-4 inline mr-2"></i> Reservelijst</span>
+                                <span class="flex items-center"><i data-lucide="clipboard-list" class="w-4 h-4 inline mr-2"></i> Reservelijst <span id="reserve-count" class="ml-1.5 text-xs font-medium text-orange-700/80 dark:text-orange-300/80"></span></span>
                                 <button id="btn-add-to-reserve" class="text-orange-600 hover:text-orange-800 hover:bg-orange-100 dark:hover:bg-orange-900/40 rounded-md px-2 py-1 text-xs font-medium flex items-center gap-1 transition-colors" title="Artiest direct toevoegen aan reservelijst">
                                     <i data-lucide="plus" class="w-3 h-3"></i> Toevoegen
                                 </button>
@@ -59,8 +59,11 @@ export const lineupModalTemplate = /*html*/`
 
                         <!-- Aanmeldingslijst -->
                         <div id="candidate-list-container" class="p-4 border-2 border-dashed border-blue-200 bg-blue-50/30 rounded-xl dark:border-blue-900/50 dark:bg-blue-900/10 min-h-[180px] transition-colors">
-                            <h3 class="font-bold text-blue-800 dark:text-blue-400 mb-3 flex items-center justify-between">
-                                <span class="flex items-center"><i data-lucide="users" class="w-4 h-4 inline mr-2"></i> Aanmeldingslijst (Pool)</span>
+                            <h3 class="font-bold text-blue-800 dark:text-blue-400 mb-3 flex items-center justify-between flex-wrap gap-2">
+                                <span class="flex items-center gap-2">
+                                    <span class="flex items-center"><i data-lucide="users" class="w-4 h-4 inline mr-2"></i> Aanmeldingslijst (Pool)</span>
+                                    <span id="candidate-quota-summary" class="text-xs font-semibold"></span>
+                                </span>
                                 <button id="btn-add-to-candidates" class="text-blue-600 hover:text-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-md px-2 py-1 text-xs font-medium flex items-center gap-1 transition-colors" title="Artiest toevoegen aan aanmeldlijst">
                                     <i data-lucide="plus" class="w-3 h-3"></i> Artiest aanmelden
                                 </button>
