@@ -17,7 +17,7 @@ const BOOL_MAP = {
     'Favoriet Gijs (Ja/Nee)': 'favGijs', 'Favoriet Ro (Ja/Nee)': 'favRo', 'Interesse in workshops (Ja/Nee)': 'workshops',
     'Workshop 7 nov (Ja/Nee)': 'workshop7Nov', 'Unsubscribed (Ja/Nee)': 'unsubscribed', 'Blacklist (Ja/Nee)': 'blacklist',
     'Mailing Selectie': 'mailingSelection', 'Vrijwilliger': 'vrijwilliger',
-    'Writing Camp (Ja/Nee)': 'writingCamp'
+    'Writing Camp (Ja/Nee)': 'writingCamp', 'Geen foto/film (Ja/Nee)': 'noPhotoFilm'
 };
 
 export function openModal(rowIndex = null) {

@@ -117,7 +117,8 @@ router.post('/scan', async (req, res) => {
         const achternaam = c['Achternaam'];
         const nameToUse = (artiestennaam && artiestennaam !== '-') ? artiestennaam : `${voornaam} ${achternaam}`.trim();
         const isInternational = isTrue(c['Regio Internationaal']);
-        return { artistName: nameToUse, email: c['E-mailadres'], isInternational };
+        const noPhotoFilm = isTrue(c['Geen foto/film (Ja/Nee)']);
+        return { artistName: nameToUse, email: c['E-mailadres'], isInternational, noPhotoFilm };
       });
 
       formattedCandidates = formattedCandidates.filter((v, i, a) => 
@@ -133,6 +134,7 @@ router.post('/scan', async (req, res) => {
         artistName: formattedCandidates.length === 1 ? formattedCandidates[0].artistName : null,
         email: formattedCandidates.length === 1 ? formattedCandidates[0].email : null,
         isInternational: formattedCandidates.length === 1 ? !!formattedCandidates[0].isInternational : false,
+        noPhotoFilm: formattedCandidates.length === 1 ? !!formattedCandidates[0].noPhotoFilm : false,
         selected: false
       });
     });

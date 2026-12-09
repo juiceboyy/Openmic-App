@@ -13,20 +13,26 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+function getNoPhotoWarningBadge(match) {
+    if (!match || !match.noPhotoFilm) return '';
+    return `<span class="no-photo-warning ml-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-100 dark:text-rose-300 dark:bg-rose-900/40 border border-rose-200 dark:border-rose-800 px-1.5 py-0.5 rounded" title="Artiest wil niet op foto of film"><i data-lucide="camera-off" class="w-3 h-3"></i>Geen foto/film</span>`;
+}
+
 export function getMatchStatusHTML(match, index) {
     let isValid = match.matchFound && !match.multipleMatches && match.email && match.email !== '-';
     let matchText = '';
+    const noPhotoBadge = getNoPhotoWarningBadge(match);
     
     if (match.isCustom) {
-        matchText = `<span class="text-green-600 font-medium"><i data-lucide="check-circle-2" class="w-4 h-4 inline mr-1 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(${match.email})</span> <span class="text-xs text-blue-500 font-normal ml-1">(Gekoppeld)</span></span>
+        matchText = `<span class="text-green-600 font-medium inline-flex items-center flex-wrap gap-1"><i data-lucide="check-circle-2" class="w-4 h-4 inline mr-0.5 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(${match.email})</span> <span class="text-xs text-blue-500 font-normal">(Gekoppeld)</span>${noPhotoBadge}</span>
         <br><button type="button" class="text-apple-blue hover:underline text-xs font-normal mt-1 block" onclick="window.enterCustomMatch(${index})">Wijzigen</button>`;
     } else if (match.multipleMatches) {
-        let options = `<option value="">Kies de juiste artiest...</option>` + match.candidates.map((c, i) => `<option value="${i}">${c.artistName} (${c.email || 'Geen e-mail'})</option>`).join('');
-        matchText = `<div class="flex flex-col gap-1.5"><span class="text-orange-600 font-medium text-xs"><i data-lucide="help-circle" class="w-3.5 h-3.5 inline mr-1 -mt-0.5"></i> Meerdere matches:</span><select data-index="${index}" class="match-resolver border border-orange-300 bg-orange-50 text-orange-800 rounded px-2 py-1 text-xs focus:outline-none w-full max-w-[280px]">${options}</select><button type="button" class="text-apple-blue hover:underline text-left text-xs font-normal" onclick="window.enterCustomMatch(${index})">Of handmatig zoeken...</button></div>`;
+        let options = `<option value="">Kies de juiste artiest...</option>` + match.candidates.map((c, i) => `<option value="${i}">${c.artistName} (${c.email || 'Geen e-mail'})${c.noPhotoFilm ? ' [Geen foto/film]' : ''}</option>`).join('');
+        matchText = `<div class="flex flex-col gap-1.5"><span class="text-orange-600 font-medium text-xs"><i data-lucide="help-circle" class="w-3.5 h-3.5 inline mr-1 -mt-0.5"></i> Meerdere matches:</span><select data-index="${index}" class="match-resolver border border-orange-300 bg-orange-50 text-orange-800 rounded px-2 py-1 text-xs focus:outline-none w-full max-w-[280px]">${options}</select><div class="no-photo-warning-slot"></div><button type="button" class="text-apple-blue hover:underline text-left text-xs font-normal" onclick="window.enterCustomMatch(${index})">Of handmatig zoeken...</button></div>`;
     } else if(isValid) { 
-        matchText = `<span class="text-green-600 font-medium"><i data-lucide="check-circle-2" class="w-4 h-4 inline mr-1 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(${match.email})</span></span>`; 
+        matchText = `<span class="text-green-600 font-medium inline-flex items-center flex-wrap gap-1"><i data-lucide="check-circle-2" class="w-4 h-4 inline mr-0.5 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(${match.email})</span>${noPhotoBadge}</span>`; 
     } else if (match.matchFound) { 
-        matchText = `<span class="text-orange-500 font-medium"><i data-lucide="alert-triangle" class="w-4 h-4 inline mr-1 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(Geen E-mail)</span></span><br><button type="button" class="text-apple-blue hover:underline text-xs font-normal mt-1 block" onclick="window.enterCustomMatch(${index})">Handmatig zoeken</button>`; 
+        matchText = `<span class="text-orange-500 font-medium inline-flex items-center flex-wrap gap-1"><i data-lucide="alert-triangle" class="w-4 h-4 inline mr-0.5 -mt-0.5"></i> ${match.artistName} <span class="text-xs font-normal">(Geen E-mail)</span>${noPhotoBadge}</span><br><button type="button" class="text-apple-blue hover:underline text-xs font-normal mt-1 block" onclick="window.enterCustomMatch(${index})">Handmatig zoeken</button>`; 
     } else { 
         matchText = `<span class="text-red-500"><i data-lucide="x-circle" class="w-4 h-4 inline mr-1 -mt-0.5"></i> Geen match</span><br><button type="button" class="text-apple-blue hover:underline text-xs font-normal mt-1 block" onclick="window.enterCustomMatch(${index})">Handmatig zoeken</button>`; 
     }
@@ -39,10 +45,11 @@ export function renderMatches(matches, elements) {
     if(matches.length === 0) { photoMatchesBody.innerHTML = `<tr><td colspan="3" class="px-4 py-4 text-center text-gray-500">Geen submappen gevonden.</td></tr>`; return; }
     matches.forEach((match, index) => {
         let isValid = (match.matchFound && !match.multipleMatches && match.email && match.email !== '-') || match.isCustom;
-        let checkbox = `<input type="checkbox" id="match-cb-${index}" class="rounded text-apple-blue focus:ring-apple-blue w-4 h-4 cursor-pointer" ${isValid ? 'checked' : 'disabled'}>`;
+        const shouldCheck = isValid && !match.noPhotoFilm;
+        let checkbox = `<input type="checkbox" id="match-cb-${index}" class="rounded text-apple-blue focus:ring-apple-blue w-4 h-4 cursor-pointer" ${shouldCheck ? 'checked' : ''} ${isValid ? '' : 'disabled'}>`;
         let matchText = getMatchStatusHTML(match, index);
         
-        let rowClass = match.multipleMatches ? 'bg-orange-50/30' : (!isValid ? 'bg-gray-50' : '');
+        let rowClass = match.noPhotoFilm ? 'bg-rose-50/50 dark:bg-rose-900/10' : (match.multipleMatches ? 'bg-orange-50/30' : (!isValid ? 'bg-gray-50' : ''));
         photoMatchesBody.innerHTML += `<tr class="${rowClass} transition-colors" id="match-row-${index}"><td class="px-4 py-3 align-top pt-3.5">${checkbox}</td><td class="px-4 py-3 font-medium text-gray-800 align-top pt-3.5"><a href="${match.folderLink}" target="_blank" class="hover:text-apple-blue hover:underline flex items-start"><i data-lucide="folder" class="w-4 h-4 mr-2 text-gray-400 shrink-0 mt-0.5"></i> <span class="break-all">${match.folderName}</span></a></td><td class="px-4 py-3 align-top pt-3" id="match-status-${index}">${matchText}</td></tr>`;
     });
     lucide.createIcons();
@@ -116,7 +123,8 @@ export function selectSearchedArtist(index, artistRowIndex) {
     match.multipleMatches = false;
     match.isCustom = true;
     match.isInternational = !!artist.regionInt;
-    match.selected = (email && email !== '-');
+    match.noPhotoFilm = !!artist.noPhotoFilm;
+    match.selected = Boolean(email && email !== '-' && !match.noPhotoFilm);
     
     const statusContainer = document.getElementById(`match-status-${index}`);
     if (statusContainer) {
@@ -127,7 +135,7 @@ export function selectSearchedArtist(index, artistRowIndex) {
     if (cb) {
         if (email && email !== '-') {
             cb.disabled = false;
-            cb.checked = true;
+            cb.checked = !match.noPhotoFilm;
         } else {
             cb.disabled = true;
             cb.checked = false;
@@ -137,11 +145,15 @@ export function selectSearchedArtist(index, artistRowIndex) {
     
     const row = document.getElementById(`match-row-${index}`);
     if (row) {
-        row.className = "transition-colors";
+        row.className = match.noPhotoFilm ? "bg-rose-50/50 dark:bg-rose-900/10 transition-colors" : "transition-colors";
     }
     
     lucide.createIcons();
-    showToast("Artiest gekoppeld.", "success");
+    if (match.noPhotoFilm) {
+        showToast(`${displayName} heeft "Geen foto/film" aanstaan - vinkje standaard uitgelaten.`, "warning");
+    } else {
+        showToast("Artiest gekoppeld.", "success");
+    }
 }
 
 export function cancelCustomMatch(index) {
@@ -203,14 +215,43 @@ export async function scanFolder() {
 
 export function resolveMultipleMatch(index, selectElement) {
     let cb = getEl(`match-cb-${index}`); let row = getEl(`match-row-${index}`); let val = selectElement.value;
-    state.scannedMatches[index].isCustom = false;
-    if (val === "") { cb.checked = false; cb.disabled = true; row.classList.add('bg-orange-50/30'); state.scannedMatches[index].selected = false; } else {
-        let chosen = state.scannedMatches[index].candidates[val]; 
-        state.scannedMatches[index].artistName = chosen.artistName; 
-        state.scannedMatches[index].email = chosen.email;
-        state.scannedMatches[index].isInternational = !!chosen.isInternational;
-        if (chosen.email && chosen.email !== '-') { cb.disabled = false; cb.checked = true; state.scannedMatches[index].selected = true; selectElement.classList.replace('border-orange-300', 'border-green-300'); selectElement.classList.replace('bg-orange-50', 'bg-green-50'); row.classList.remove('bg-orange-50/30'); } 
-        else { cb.checked = false; cb.disabled = true; state.scannedMatches[index].selected = false; showToast("Geen geldig e-mailadres.", "error"); }
+    const match = state.scannedMatches[index];
+    const warningSlot = document.querySelector(`#match-status-${index} .no-photo-warning-slot`);
+    match.isCustom = false;
+    if (val === "") {
+        cb.checked = false; cb.disabled = true;
+        row.classList.remove('bg-rose-50/50', 'dark:bg-rose-900/10');
+        row.classList.add('bg-orange-50/30');
+        match.noPhotoFilm = false;
+        match.selected = false;
+        if (warningSlot) warningSlot.innerHTML = '';
+    } else {
+        let chosen = match.candidates[val];
+        match.artistName = chosen.artistName;
+        match.email = chosen.email;
+        match.isInternational = !!chosen.isInternational;
+        match.noPhotoFilm = !!chosen.noPhotoFilm;
+        if (warningSlot) {
+            warningSlot.innerHTML = getNoPhotoWarningBadge(match);
+            lucide.createIcons();
+        }
+        if (chosen.email && chosen.email !== '-') {
+            cb.disabled = false;
+            cb.checked = !match.noPhotoFilm;
+            match.selected = !match.noPhotoFilm;
+            selectElement.classList.replace('border-orange-300', 'border-green-300');
+            selectElement.classList.replace('bg-orange-50', 'bg-green-50');
+            row.classList.remove('bg-orange-50/30');
+            if (match.noPhotoFilm) {
+                row.classList.add('bg-rose-50/50', 'dark:bg-rose-900/10');
+                showToast(`${chosen.artistName} heeft "Geen foto/film" aanstaan - vinkje standaard uitgelaten.`, "warning");
+            } else {
+                row.classList.remove('bg-rose-50/50', 'dark:bg-rose-900/10');
+            }
+        } else {
+            cb.checked = false; cb.disabled = true; match.selected = false;
+            showToast("Geen geldig e-mailadres.", "error");
+        }
     }
 }
 

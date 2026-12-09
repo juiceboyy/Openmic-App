@@ -2,6 +2,7 @@ const { google } = require('googleapis');
 const path = require('path');
 require('dotenv').config();
 const { createSpeelschemaService } = require('./services/speelschemaSheets');
+const { indexToLetter, ensureColumnsExist } = require('./services/contactsSheetHelpers');
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
@@ -49,17 +50,6 @@ async function getSheetData() {
   }
 }
 
-// Hulpfunctie: Vertaalt een kolom-nummer (0, 1, 2) naar een letter (A, B, C)
-function indexToLetter(index) {
-  let letter = '';
-  let temp = index;
-  while (temp >= 0) {
-    letter = String.fromCharCode((temp % 26) + 65) + letter;
-    temp = Math.floor(temp / 26) - 1;
-  }
-  return letter;
-}
-
 // 3. Functie om specifieke cellen te updaten (Bewerken)
 async function updateArtistData(rowIndex, dataToUpdate) {
   try {
@@ -68,6 +58,7 @@ async function updateArtistData(rowIndex, dataToUpdate) {
       range: 'contacts!1:1',
     });
     const headers = headersResponse.data.values[0];
+    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(dataToUpdate));
 
     const changes = [];
 
@@ -110,6 +101,7 @@ async function addArtistData(newArtistData) {
       range: 'contacts!1:1',
     });
     const headers = headersResponse.data.values[0];
+    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(newArtistData));
 
     // Standaard regio instellen voor nieuwe artiesten indien niet opgegeven
     if (newArtistData['Regio Den Haag'] === undefined || newArtistData['Regio Den Haag'] === null || newArtistData['Regio Den Haag'] === '') {
@@ -119,7 +111,9 @@ async function addArtistData(newArtistData) {
       newArtistData['Regio Internationaal'] = false;
     }
 
-    const newRow = headers.map(header => newArtistData[header] || "");
+    const newRow = headers.map(header => (
+      typeof newArtistData[header] === 'boolean' ? newArtistData[header] : (newArtistData[header] || "")
+    ));
 
     await sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
@@ -261,6 +255,7 @@ module.exports = {
   addArtistData,
   deleteArtistData,
   SPREADSHEET_ID,
+  ensureColumnsExist,
   getSheetNames: speelschemaService.getSheetNames,
   getPreviousLineup: speelschemaService.getPreviousLineup,
   getCurrentLineup: speelschemaService.getCurrentLineup,

@@ -34,6 +34,7 @@ export function renderBadges(artist) {
     html += makeCb('Favoriet Ro (Ja/Nee)', '<i data-lucide="star" class="w-3 h-3 mr-1"></i> Ro', artist.favRo, 'text-orange-700 border-orange-200 bg-orange-50 hover:bg-orange-100 dark:bg-orange-900/30 dark:border-orange-800 dark:text-orange-300');
     html += makeCb('Blacklist (Ja/Nee)', 'Blacklist', artist.blacklist, 'text-red-800 border-red-200 bg-red-50 hover:bg-red-100 dark:bg-red-900/30 dark:border-red-800 dark:text-red-300');
     html += makeCb('Vrijwilliger', 'Vrijwilliger', artist.vrijwilliger, 'text-yellow-700 border-yellow-200 bg-yellow-50 hover:bg-yellow-100 dark:bg-yellow-900/30 dark:border-yellow-800 dark:text-yellow-300');
+    html += makeCb('Geen foto/film (Ja/Nee)', 'Geen foto/film', artist.noPhotoFilm, 'text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 dark:border-rose-800 dark:text-rose-300');
     return html;
 }
 
@@ -153,7 +154,7 @@ export function renderTable(dataToRender, elements) {
         detailsHTML += `<div class="flex items-center mb-0.5 text-xs text-gray-600 dark:text-gray-400"><i data-lucide="clock" class="w-3 h-3 mr-1.5 text-gray-400"></i> Speelduur: <strong class="ml-1 text-gray-900 dark:text-gray-200">${editableSpan('Speelduur', artist.setLength, '...')}</strong></div>`;
         detailsHTML += `<label class="flex items-center mb-0.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors"><input type="checkbox" class="form-checkbox h-3 w-3 mr-1.5 rounded text-blue-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-blue-500" data-row="${artist.rowIndex}" data-field="Interesse in workshops (Ja/Nee)" ${artist.workshops ? 'checked' : ''} onchange="window.updateArtistField(event)"> Interesse in workshops</label>`;
         detailsHTML += `<label class="flex items-center mb-0.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors"><input type="checkbox" class="form-checkbox h-3 w-3 mr-1.5 rounded text-green-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-green-500" data-row="${artist.rowIndex}" data-field="Workshop 7 nov (Ja/Nee)" ${artist.workshop7Nov ? 'checked' : ''} onchange="window.updateArtistField(event)"> Workshop 7 nov</label>`;
-        detailsHTML += `<label class="flex items-center text-xs text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors"><input type="checkbox" class="form-checkbox h-3 w-3 mr-1.5 rounded text-indigo-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-indigo-500" data-row="${artist.rowIndex}" data-field="Writing Camp (Ja/Nee)" ${artist.writingCamp ? 'checked' : ''} onchange="window.updateArtistField(event)"> Writing Camp</label>`;
+        detailsHTML += `<label class="flex items-center text-xs text-gray-600 dark:text-gray-400 cursor-pointer hover:text-gray-900 dark:hover:text-gray-200 transition-colors"><input type="checkbox" class="form-checkbox h-3 w-3 mr-1.5 rounded text-indigo-500 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-indigo-500" data-row="${artist.rowIndex}" data-field="Writing Camp (Ja/Nee)" ${artist.writingCamp ? 'checked' : ''} onchange="window.updateArtistField(event)"> Interesse Writing Camp</label>`;
 
         const hasAllergies = artist.foodAllergies && artist.foodAllergies !== '-';
         const allergiesHTML = `<div class="text-xs mb-1 leading-tight flex items-start gap-1"><span class="shrink-0 ${hasAllergies ? 'text-amber-700 dark:text-amber-400 font-medium' : 'text-gray-400 dark:text-gray-500'}">Allergie:</span> ${editableSpan('Voedselallergieën', hasAllergies ? artist.foodAllergies : '', 'Geen', 'text-xs ' + (hasAllergies ? 'text-amber-800 dark:text-amber-300 font-medium' : 'text-gray-400 dark:text-gray-500'))}</div>`;
@@ -207,6 +208,7 @@ export async function loadArtists() {
             omschrijving: String(row['Omschrijving'] || '-'), liveLink: String(row['Live Link'] || '-'),
             vrijwilliger: isTrue(row['Vrijwilliger']),
             writingCamp: isTrue(row['Writing Camp (Ja/Nee)']),
+            noPhotoFilm: isTrue(row['Geen foto/film (Ja/Nee)']),
             foodAllergies: String(row['Voedselallergieën'] || '').trim()
         }));
         toggleGlobalLoading(loadingState, false);

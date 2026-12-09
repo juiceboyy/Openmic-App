@@ -212,6 +212,7 @@ const App = {
         window.openCandidateSearch = Lineup.openCandidateSearch;
         window.handleDropOnCandidate = Lineup.handleDropOnCandidate;
         window.toggleMaidenOverride = Lineup.toggleMaidenOverride;
+        window.toggleLineupNoPhotoFilm = Lineup.toggleLineupNoPhotoFilm;
         window.saveLineupToDatabase = Lineup.saveLineupToDatabase;
         window.clearLineup = Lineup.clearLineup;
         window.resizeLineup = Lineup.resizeLineup;
