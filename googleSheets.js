@@ -2,6 +2,7 @@ const { google } = require('googleapis');
 const path = require('path');
 require('dotenv').config();
 const { createSpeelschemaService } = require('./services/speelschemaSheets');
+const { indexToLetter, ensureColumnsExist } = require('./services/contactsSheetHelpers');
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
@@ -49,43 +50,6 @@ async function getSheetData() {
   }
 }
 
-const AUTO_CREATE_COLUMNS = new Set(['Geen foto/film (Ja/Nee)']);
-
-// Hulpfunctie: Vertaalt een kolom-nummer (0, 1, 2) naar een letter (A, B, C)
-function indexToLetter(index) {
-  let letter = '';
-  let temp = index;
-  while (temp >= 0) {
-    letter = String.fromCharCode((temp % 26) + 65) + letter;
-    temp = Math.floor(temp / 26) - 1;
-  }
-  return letter;
-}
-
-// Zorgt dat toegestane nieuwe kolommen automatisch in rij 1 worden aangemaakt als ze ontbreken
-async function ensureColumnsExist(headers, keys, sheetsClient = sheets) {
-  const missing = keys.filter(key => AUTO_CREATE_COLUMNS.has(key) && !headers.includes(key));
-  if (missing.length === 0) return;
-
-  const startIndex = headers.length;
-  const headerUpdates = missing.map((key, idx) => {
-    const columnLetter = indexToLetter(startIndex + idx);
-    headers.push(key);
-    return {
-      range: `contacts!${columnLetter}1`,
-      values: [[key]]
-    };
-  });
-
-  await sheetsClient.spreadsheets.values.batchUpdate({
-    spreadsheetId: SPREADSHEET_ID,
-    requestBody: {
-      valueInputOption: 'USER_ENTERED',
-      data: headerUpdates
-    }
-  });
-}
-
 // 3. Functie om specifieke cellen te updaten (Bewerken)
 async function updateArtistData(rowIndex, dataToUpdate) {
   try {
@@ -94,7 +58,7 @@ async function updateArtistData(rowIndex, dataToUpdate) {
       range: 'contacts!1:1',
     });
     const headers = headersResponse.data.values[0];
-    await ensureColumnsExist(headers, Object.keys(dataToUpdate));
+    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(dataToUpdate));
 
     const changes = [];
 
@@ -137,7 +101,7 @@ async function addArtistData(newArtistData) {
       range: 'contacts!1:1',
     });
     const headers = headersResponse.data.values[0];
-    await ensureColumnsExist(headers, Object.keys(newArtistData));
+    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(newArtistData));
 
     // Standaard regio instellen voor nieuwe artiesten indien niet opgegeven
     if (newArtistData['Regio Den Haag'] === undefined || newArtistData['Regio Den Haag'] === null || newArtistData['Regio Den Haag'] === '') {
