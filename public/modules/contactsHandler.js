@@ -64,7 +64,15 @@ export async function submitForm() {
     
     try {
         const data = await apiRequest(payload);
-        if (data.status === "success") { getEl('contact-modal').classList.add('hidden'); toggleGlobalLoading(getEl('loading-state'), true); loadArtists(); showToast("Opgeslagen", "success"); } 
+        if (data.status === "success") {
+            getEl('contact-modal').classList.add('hidden');
+            toggleGlobalLoading(getEl('loading-state'), true);
+            loadArtists();
+            const msg = payload._action === 'add' && data.detectedGender
+                ? `Opgeslagen (Gender: ${data.detectedGender})`
+                : "Opgeslagen";
+            showToast(msg, "success");
+        } 
         else showToast("Fout: " + data.message, "error");
     } catch (e) { showToast("Kon niet opslaan.", "error"); } finally { toggleButtonLoading(btn, false, orig); }
 }

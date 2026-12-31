@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { google } = require('googleapis');
 const { getSheetData, addArtistData } = require('../googleSheets');
+const { analyzeGenders } = require('../services/genderAnalyzer');
 
 // In-memory token opslag (verdwijnt bij server restart — stel GOOGLE_OAUTH_REFRESH_TOKEN in als env var voor persistentie)
 let storedTokens = null;
@@ -154,18 +155,37 @@ router.post('/import', async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'Geen contacten om te importeren.' });
     }
 
+    const genderByIndex = new Map();
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const batchInput = contacts.map((contact, idx) => ({
+          id: idx,
+          firstName: contact.firstName || '',
+          artistName: ''
+        }));
+        const results = await analyzeGenders(batchInput, { timeoutMs: 15000 });
+        results.forEach(item => {
+          genderByIndex.set(item.id, item.gender);
+        });
+      } catch (genderErr) {
+        console.warn('[Gender] Batch gender-detectie bij sync import mislukt:', genderErr.message);
+      }
+    }
+
     const today = new Date().toLocaleDateString('nl-NL');
-    for (const contact of contacts) {
+    for (let idx = 0; idx < contacts.length; idx++) {
+      const contact = contacts[idx];
       await addArtistData({
         "Voornaam": contact.firstName || '',
         "Achternaam": contact.lastName || '',
         "E-mailadres": contact.email || '',
+        "Gender": genderByIndex.get(idx) || '',
         "Regio Den Haag": true,
         "Datum toegevoegd": today
-      });
+      }, { skipAutoGender: true });
     }
 
-    res.json({ status: 'success', importedCount: contacts.length });
+    res.json({ status: 'success', importedCount: contacts.length, detectedGenderCount: genderByIndex.size });
   } catch (err) {
     console.error('Fout bij importeren contacten:', err);
     res.status(500).json({ status: 'error', message: err.message });
