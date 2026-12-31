@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 require('dotenv').config();
 
+const GEMINI_MODEL = 'gemini-4-hydrogen';
+
 async function translateToEnglish(subject, message) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -24,7 +26,7 @@ Respond ONLY with valid JSON in this exact structure without markdown code block
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
