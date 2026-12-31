@@ -129,7 +129,10 @@ export async function importSelectedContacts() {
     try {
         const result = await apiRequest({ _action: 'import_contacts', contacts: toImport });
         if (result.status === "success") {
-            showToast(`Succes! ${result.importedCount} toegevoegd.`, "success");
+            const msg = result.detectedGenderCount > 0
+                ? `Succes! ${result.importedCount} toegevoegd (${result.detectedGenderCount} gender(s) ingevuld).`
+                : `Succes! ${result.importedCount} toegevoegd.`;
+            showToast(msg, "success");
             getEl('sync-modal').classList.add('hidden');
             state.recentlyImportedEmails = new Set(toImport.map(c => c.email.toLowerCase().trim()));
             state.importFilterActive = true;

@@ -3,6 +3,7 @@ const path = require('path');
 require('dotenv').config();
 const { createSpeelschemaService } = require('./services/speelschemaSheets');
 const { indexToLetter, ensureColumnsExist } = require('./services/contactsSheetHelpers');
+const { detectGenderForContact, isUnknownGenderValue } = require('./services/genderAnalyzer');
 
 const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
@@ -94,25 +95,35 @@ async function updateArtistData(rowIndex, dataToUpdate) {
 }
 
 // 4. Functie om nieuwe artiest toe te voegen (Toevoegen)
-async function addArtistData(newArtistData) {
+async function addArtistData(newArtistData, options = {}) {
   try {
+    const artistToSave = { ...newArtistData };
     const headersResponse = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
       range: 'contacts!1:1',
     });
     const headers = headersResponse.data.values[0];
-    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(newArtistData));
+    await ensureColumnsExist(sheets, SPREADSHEET_ID, headers, Object.keys(artistToSave));
 
     // Standaard regio instellen voor nieuwe artiesten indien niet opgegeven
-    if (newArtistData['Regio Den Haag'] === undefined || newArtistData['Regio Den Haag'] === null || newArtistData['Regio Den Haag'] === '') {
-      newArtistData['Regio Den Haag'] = true;
+    if (artistToSave['Regio Den Haag'] === undefined || artistToSave['Regio Den Haag'] === null || artistToSave['Regio Den Haag'] === '') {
+      artistToSave['Regio Den Haag'] = true;
     }
-    if (newArtistData['Regio Internationaal'] === undefined || newArtistData['Regio Internationaal'] === null || newArtistData['Regio Internationaal'] === '') {
-      newArtistData['Regio Internationaal'] = false;
+    if (artistToSave['Regio Internationaal'] === undefined || artistToSave['Regio Internationaal'] === null || artistToSave['Regio Internationaal'] === '') {
+      artistToSave['Regio Internationaal'] = false;
+    }
+
+    let detectedGender = null;
+    if (!options.skipAutoGender && isUnknownGenderValue(artistToSave['Gender'])) {
+      detectedGender = await detectGenderForContact(artistToSave);
+      if (detectedGender) {
+        artistToSave['Gender'] = detectedGender;
+        console.log(`[Gender] Automatisch gender bepaald voor "${artistToSave['Voornaam'] || artistToSave['Artiestennaam']}": ${detectedGender}`);
+      }
     }
 
     const newRow = headers.map(header => (
-      typeof newArtistData[header] === 'boolean' ? newArtistData[header] : (newArtistData[header] || "")
+      typeof artistToSave[header] === 'boolean' ? artistToSave[header] : (artistToSave[header] || "")
     ));
 
     await sheets.spreadsheets.values.append({
@@ -122,7 +133,7 @@ async function addArtistData(newArtistData) {
       requestBody: { values: [newRow] }
     });
 
-    return { status: 'success', message: 'Artiest succesvol toegevoegd.' };
+    return { status: 'success', message: 'Artiest succesvol toegevoegd.', detectedGender };
   } catch (error) {
     console.error('Fout bij toevoegen aan Google Sheets:', error);
     throw error;

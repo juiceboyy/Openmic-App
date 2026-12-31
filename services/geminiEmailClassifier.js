@@ -1,3 +1,5 @@
+const GEMINI_MODEL = 'gemini-4-hydrogen';
+
 /**
  * Classificeert een inkomende e-mail om te bepalen of het een verzoek is om te spelen op de open mic.
  */
@@ -24,7 +26,7 @@ Geef ALLEEN de JSON terug. Geen markdown code blocks.`;
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -65,7 +67,7 @@ async function generateEmailReply({ apiKey, name, email, subject, body, systemIn
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -102,13 +104,13 @@ function getFallbackReplyHtml(name) {
     <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px;">
       <p>Hoi ${firstName},</p>
       <p>Wat leuk dat je wilt komen optreden bij de Haagse Open Mic!</p>
-      <p>Goed om te weten: je kunt je <strong>niet van tevoren online of per mail opgeven</strong>. We werken uitsluitend met <strong>inschrijving ter plekke op de avond zelf om 18:30 uur</strong>.</p>
+      <p>Goed om te weten: je kunt je <strong>niet van tevoren online of per mail opgeven</strong>. We werken uitsluitend met <strong>inschrijving ter plekke op de avond zelf om 20:00 uur</strong>.</p>
       <p>Voor meer informatie kun je terecht op <a href="https://www.haagseopenmic.nl" style="color: #0071e3; text-decoration: none;">www.haagseopenmic.nl</a>.</p>
       <p>Hartelijke groet,<br>
       Gijs en Ro</p>
       <p>Haagse Open Mic<br>
       Elke 2e dinsdag van de maand<br>
-      19u - 22u<br>
+      van 20:30 tot 23:00 uur<br>
       IG: @HaagseOpenMic</p>
     </div>
   `;
